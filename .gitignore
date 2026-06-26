@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.streamlit/
+node_modules/
+dist/
+data/*.db
+data/*.db-*
