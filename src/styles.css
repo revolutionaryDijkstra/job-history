@@ -189,7 +189,7 @@ h1 {
 
 .workspace {
   display: grid;
-  grid-template-columns: 260px minmax(0, 1.6fr) minmax(320px, 0.8fr);
+  grid-template-columns: 260px minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
@@ -294,7 +294,7 @@ textarea:focus {
 table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 960px;
+  min-width: 900px;
 }
 
 th,
@@ -329,6 +329,15 @@ td small {
 td small {
   margin-top: 4px;
   color: #778397;
+}
+
+.row-actions {
+  width: 88px;
+  white-space: nowrap;
+}
+
+.row-actions .icon-button + .icon-button {
+  margin-left: 6px;
 }
 
 .batch-pill,
@@ -386,11 +395,6 @@ td small {
   font-size: 20px;
 }
 
-.detail {
-  position: sticky;
-  top: 18px;
-}
-
 .detail-head {
   align-items: flex-start;
 }
@@ -398,6 +402,29 @@ td small {
 .detail-head h2 {
   margin-bottom: 0;
   font-size: 23px;
+}
+
+.detail-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.detail-modal {
+  width: min(820px, 100%);
+  max-height: min(820px, calc(100vh - 48px));
+  overflow: auto;
+  padding: 22px;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.26);
+}
+
+.detail-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 18px;
 }
 
 .timeline {
@@ -440,6 +467,47 @@ td small {
   color: #526075;
   line-height: 1.7;
   white-space: pre-wrap;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 16px;
+  color: #667085;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.page-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.page-button {
+  width: auto;
+  min-height: 34px;
+  padding: 0 12px;
+}
+
+.page-number {
+  width: 34px;
+  height: 34px;
+  border: 1px solid #d9e0ea;
+  border-radius: 8px;
+  color: #354257;
+  background: #ffffff;
+  font-weight: 800;
+}
+
+.page-number.active {
+  color: #ffffff;
+  border-color: #1f6f78;
+  background: #1f6f78;
 }
 
 .modal-backdrop {
@@ -495,11 +563,6 @@ td small {
   .workspace {
     grid-template-columns: 240px minmax(0, 1fr);
   }
-
-  .detail {
-    position: static;
-    grid-column: 1 / -1;
-  }
 }
 
 @media (max-width: 780px) {
@@ -508,7 +571,8 @@ td small {
   }
 
   .topbar,
-  .records-head {
+  .records-head,
+  .pagination {
     align-items: stretch;
     flex-direction: column;
   }

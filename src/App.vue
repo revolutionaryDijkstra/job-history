@@ -103,10 +103,10 @@
             </thead>
             <tbody>
               <tr
-                v-for="item in filteredApplications"
+                v-for="item in paginatedApplications"
                 :key="item.id"
                 :class="{ selected: selectedId === item.id }"
-                @click="selectApplication(item.id)"
+                @click="openDetail(item)"
               >
                 <td>
                   <strong>{{ item.company }}</strong>
@@ -131,7 +131,10 @@
                   <span v-else>{{ item.applicationLink || "未记录" }}</span>
                 </td>
                 <td>{{ item.interviewRound || "暂无" }}</td>
-                <td>
+                <td class="row-actions">
+                  <button class="icon-button" title="查看详情" @click.stop="openDetail(item)">
+                    <NotebookText :size="16" />
+                  </button>
                   <button class="icon-button" title="编辑" @click.stop="openEdit(item)">
                     <Pencil :size="16" />
                   </button>
@@ -141,71 +144,100 @@
           </table>
         </div>
 
+        <div v-if="filteredApplications.length" class="pagination">
+          <span>第 {{ currentPage }} / {{ totalPages }} 页 · 显示 {{ pageStart }}-{{ pageEnd }} 条</span>
+          <div class="page-actions">
+            <button class="ghost-action page-button" :disabled="currentPage === 1" @click="currentPage -= 1">上一页</button>
+            <button
+              v-for="page in visiblePages"
+              :key="page"
+              class="page-number"
+              :class="{ active: currentPage === page }"
+              @click="currentPage = page"
+            >
+              {{ page }}
+            </button>
+            <button class="ghost-action page-button" :disabled="currentPage === totalPages" @click="currentPage += 1">
+              下一页
+            </button>
+          </div>
+        </div>
+
         <div v-else class="empty-state">
           <BriefcaseBusiness :size="42" />
           <h2>还没有符合条件的记录</h2>
           <p>新增第一条投递后，这里会显示完整进度。</p>
         </div>
       </section>
+    </section>
 
-      <aside class="panel detail">
-        <template v-if="selectedApplication">
-          <div class="detail-head">
-            <div>
-              <p>{{ selectedApplication.company }}</p>
-              <h2>{{ selectedApplication.position }}</h2>
-            </div>
+    <div v-if="isDetailOpen && selectedApplication" class="modal-backdrop" @click.self="closeDetail">
+      <section class="detail-modal">
+        <div class="detail-head">
+          <div>
+            <p>{{ selectedApplication.company }}</p>
+            <h2>{{ selectedApplication.position }}</h2>
+          </div>
+          <div class="detail-actions">
+            <button class="icon-button" title="编辑" @click="openEdit(selectedApplication)">
+              <Pencil :size="17" />
+            </button>
             <button class="icon-button danger" title="删除" @click="removeApplication(selectedApplication.id)">
               <Trash2 :size="17" />
             </button>
+            <button type="button" class="icon-button" title="关闭" @click="closeDetail">
+              <X :size="18" />
+            </button>
           </div>
-
-          <div class="timeline">
-            <div>
-              <CalendarDays :size="16" />
-              <span>投递：{{ selectedApplication.appliedDate || "未记录" }}</span>
-            </div>
-            <div>
-              <Check :size="16" />
-              <span>
-                {{ selectedApplication.recruitmentBatch || "正式批" }} · {{ selectedApplication.stage }} ·
-                {{ selectedApplication.status }}
-              </span>
-            </div>
-            <div>
-              <ExternalLink :size="16" />
-              <a
-                v-if="isUrl(selectedApplication.applicationLink)"
-                :href="normalizedUrl(selectedApplication.applicationLink)"
-                target="_blank"
-                rel="noreferrer"
-              >
-                打开投递链接
-              </a>
-              <span v-else>投递入口：{{ selectedApplication.applicationLink || "未记录" }}</span>
-            </div>
-          </div>
-
-          <article class="note-block">
-            <h3>笔试记录</h3>
-            <p>{{ selectedApplication.writtenTest || "暂无记录" }}</p>
-          </article>
-          <article class="note-block">
-            <h3>面经</h3>
-            <p>{{ selectedApplication.experience || "暂无记录" }}</p>
-          </article>
-          <article class="note-block">
-            <h3>终止/拒绝原因</h3>
-            <p>{{ selectedApplication.terminationReason || "暂无记录" }}</p>
-          </article>
-        </template>
-
-        <div v-else class="empty-detail">
-          <NotebookText :size="38" />
-          <p>选择一条记录查看面经和备注。</p>
         </div>
-      </aside>
-    </section>
+
+        <div class="detail-summary">
+          <span class="batch-pill">{{ selectedApplication.recruitmentBatch || "正式批" }}</span>
+          <span class="stage-pill">{{ selectedApplication.stage }}</span>
+          <span class="status-pill" :data-status="selectedApplication.status">{{ selectedApplication.status }}</span>
+        </div>
+
+        <div class="timeline">
+          <div>
+            <CalendarDays :size="16" />
+            <span>投递：{{ selectedApplication.appliedDate || "未记录" }}</span>
+          </div>
+          <div>
+            <Check :size="16" />
+            <span>面试：{{ selectedApplication.interviewRound || "暂无" }}</span>
+          </div>
+          <div>
+            <ExternalLink :size="16" />
+            <a
+              v-if="isUrl(selectedApplication.applicationLink)"
+              :href="normalizedUrl(selectedApplication.applicationLink)"
+              target="_blank"
+              rel="noreferrer"
+            >
+              打开投递链接
+            </a>
+            <span v-else>投递入口：{{ selectedApplication.applicationLink || "未记录" }}</span>
+          </div>
+        </div>
+
+        <article class="note-block">
+          <h3>笔试记录</h3>
+          <p>{{ selectedApplication.writtenTest || "暂无记录" }}</p>
+        </article>
+        <article class="note-block">
+          <h3>面经</h3>
+          <p>{{ selectedApplication.experience || "暂无记录" }}</p>
+        </article>
+        <article class="note-block">
+          <h3>终止/拒绝原因</h3>
+          <p>{{ selectedApplication.terminationReason || "暂无记录" }}</p>
+        </article>
+        <article class="note-block">
+          <h3>备注</h3>
+          <p>{{ selectedApplication.notes || "暂无记录" }}</p>
+        </article>
+      </section>
+    </div>
 
     <div v-if="isEditorOpen" class="modal-backdrop" @click.self="closeEditor">
       <form class="editor" @submit.prevent="saveApplication">
@@ -296,7 +328,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 
 const storageKey = "job-history-vue-applications";
 const apiBase = import.meta.env.VITE_API_BASE || "http://127.0.0.1:8000";
@@ -307,10 +339,20 @@ const defaultStages = ["已投递", "笔试", "一面", "二面", "三面", "HR 
 const applications = ref([]);
 const selectedId = ref("");
 const isEditorOpen = ref(false);
+const isDetailOpen = ref(false);
 const editingId = ref("");
 const isLoading = ref(false);
 const isSaving = ref(false);
 const apiError = ref("");
+const currentPage = ref(1);
+const pageSize = 10;
+const statusPriority = {
+  已通过: 0,
+  进行中: 1,
+  已终止: 2,
+  已拒绝: 3,
+  已放弃: 4,
+};
 
 const filters = reactive({
   keyword: "",
@@ -362,11 +404,31 @@ const filteredApplications = computed(() => {
     .filter((item) => !filters.status || item.status === filters.status)
     .filter((item) => !filters.recruitmentBatch || (item.recruitmentBatch || "正式批") === filters.recruitmentBatch)
     .filter((item) => !filters.stage || item.stage === filters.stage)
-    .sort((a, b) => (b.appliedDate || "").localeCompare(a.appliedDate || ""));
+    .sort(compareApplications);
 });
 
 const selectedApplication = computed(() => {
   return applications.value.find((item) => item.id === selectedId.value) || filteredApplications.value[0] || null;
+});
+
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredApplications.value.length / pageSize)));
+
+const paginatedApplications = computed(() => {
+  const start = (currentPage.value - 1) * pageSize;
+  return filteredApplications.value.slice(start, start + pageSize);
+});
+
+const pageStart = computed(() => {
+  if (!filteredApplications.value.length) return 0;
+  return (currentPage.value - 1) * pageSize + 1;
+});
+
+const pageEnd = computed(() => Math.min(currentPage.value * pageSize, filteredApplications.value.length));
+
+const visiblePages = computed(() => {
+  const start = Math.max(1, currentPage.value - 2);
+  const end = Math.min(totalPages.value, start + 4);
+  return Array.from({ length: end - start + 1 }, (_, index) => start + index);
 });
 
 const stats = computed(() => {
@@ -391,10 +453,20 @@ function openEdit(item) {
   editingId.value = item.id;
   assignForm(item);
   isEditorOpen.value = true;
+  isDetailOpen.value = false;
 }
 
 function closeEditor() {
   isEditorOpen.value = false;
+}
+
+function openDetail(item) {
+  selectedId.value = item.id;
+  isDetailOpen.value = true;
+}
+
+function closeDetail() {
+  isDetailOpen.value = false;
 }
 
 async function apiRequest(path, options = {}) {
@@ -496,6 +568,7 @@ async function saveApplication() {
       applications.value = [created, ...applications.value];
       selectedId.value = created.id;
     }
+    currentPage.value = Math.max(1, Math.ceil((filteredApplications.value.findIndex((item) => item.id === selectedId.value) + 1) / pageSize));
     closeEditor();
   } catch (error) {
     apiError.value = `保存失败：${error.message}`;
@@ -512,6 +585,7 @@ async function removeApplication(id) {
     await apiRequest(`/api/applications/${id}`, { method: "DELETE" });
     applications.value = applications.value.filter((row) => row.id !== id);
     selectedId.value = applications.value[0]?.id || "";
+    isDetailOpen.value = false;
   } catch (error) {
     apiError.value = `删除失败：${error.message}`;
   }
@@ -526,6 +600,7 @@ function resetFilters() {
   filters.status = "";
   filters.recruitmentBatch = "";
   filters.stage = "";
+  currentPage.value = 1;
 }
 
 function shortText(value) {
@@ -583,6 +658,31 @@ function isUrl(value) {
 function normalizedUrl(value) {
   return value || "";
 }
+
+function compareApplications(a, b) {
+  const statusA = statusPriority[a.status] ?? 99;
+  const statusB = statusPriority[b.status] ?? 99;
+  if (statusA !== statusB) return statusA - statusB;
+
+  const dateA = a.appliedDate || "";
+  const dateB = b.appliedDate || "";
+  if (dateA !== dateB) return dateB.localeCompare(dateA);
+
+  return (b.updatedAt || "").localeCompare(a.updatedAt || "");
+}
+
+watch(
+  () => [filters.keyword, filters.status, filters.recruitmentBatch, filters.stage],
+  () => {
+    currentPage.value = 1;
+  },
+);
+
+watch(totalPages, (value) => {
+  if (currentPage.value > value) {
+    currentPage.value = value;
+  }
+});
 
 onMounted(loadApplications);
 </script>
